@@ -37,11 +37,11 @@
 
 ## Day 3 — 2026-12-19
 
-**Hours worked:** _fill_  
-**Shipped today:** _fill (planned: Supabase `reports` table, leads + Resend, rate limits doc in README)_  
-**Learned:** _fill_  
-**Stuck on:** _fill_  
-**Tomorrow:** Share URL / OG testing, GitHub Actions green, ARCHITECTURE + PROMPTS final pass.
+**Hours worked:** 4  
+**Shipped today:** `POST /api/intake` with Gemini + Groq providers (`intake-llm.ts`), Zod validation, `normalizeIntakeJsonRoot` for bare JSON arrays, and “AI inferred” badges; `POST /api/leads` with Resend email + Supabase/local storage; `supabase/schema.sql`; `PROMPTS.md` with provider notes; IP rate limits and $5/day LLM budget guard. Committed intake + leads on this day’s git history.  
+**Learned:** Groq’s deprecated `llama-3.1-8b-instant` 404s on free tier — default intake model is now `openai/gpt-oss-20b`. Gemini returned 403 in my region without billing; provider fallback chain (Gemini → Groq → OpenAI) keeps the manual form as the real fallback.  
+**Stuck on:** Resend and Supabase only work once env vars are set — local dev still fine via `.data/` and skipping email when `RESEND_API_KEY` is missing.  
+**Tomorrow:** `/api/og/[id]` share cards, GitHub Actions CI green on `main`, finalize `ARCHITECTURE.md` and abuse-limit notes in README.
 
 ## Day 4 — 2026-12-20
 
