@@ -24,6 +24,8 @@ export function SpendScopeCalculator() {
   const [leadRole, setLeadRole] = useState("");
   const [leadBand, setLeadBand] = useState("");
   const [leadStatus, setLeadStatus] = useState<string | null>(null);
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const [reportSaveError, setReportSaveError] = useState<string | null>(null);
 
   const runIntake = useCallback(async () => {
     setIntakeLoading(true);
@@ -51,6 +53,8 @@ export function SpendScopeCalculator() {
 
   const runCalculation = useCallback(async () => {
     setCalcLoading(true);
+    setReportSaveError(null);
+    setLeadStatus(null);
     const local = analyzeWorkload(lines);
     setResult(local);
     try {
@@ -63,30 +67,65 @@ export function SpendScopeCalculator() {
       if (res.ok) {
         setReportId(data.id);
         setResult(data.result);
+      } else {
+        setReportId(null);
+        setReportSaveError(
+          data.error ??
+            "Could not save report on server. Set Supabase env vars on Vercel and try again.",
+        );
       }
     } catch {
       setReportId(null);
+      setReportSaveError("Network error while saving report.");
     }
     setStep("results");
     setCalcLoading(false);
   }, [lines]);
 
   const submitLead = useCallback(async () => {
-    if (!reportId || !leadEmail) return;
     setLeadStatus(null);
-    const res = await fetch("/api/leads", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        reportId,
-        email: leadEmail,
-        company: leadCompany,
-        role: leadRole,
-        spendBand: leadBand,
-      }),
-    });
-    const data = await res.json();
-    setLeadStatus(res.ok ? "Saved — check your inbox for the report link." : data.error ?? "Failed");
+    if (!leadEmail.trim() || !leadEmail.includes("@")) {
+      setLeadStatus("Enter a valid email address.");
+      return;
+    }
+    if (!reportId) {
+      setLeadStatus(
+        "Report is not saved on the server yet — email cannot be sent. On production you need SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel, then click Calculate savings again.",
+      );
+      return;
+    }
+    setLeadSubmitting(true);
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reportId,
+          email: leadEmail.trim(),
+          company: leadCompany,
+          role: leadRole,
+          spendBand: leadBand,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLeadStatus(data.error ?? "Failed to save your email.");
+        return;
+      }
+      if (data.emailSent) {
+        setLeadStatus("Saved — check your inbox for the report link.");
+      } else if (data.reportUrl) {
+        setLeadStatus(
+          `Saved. Email ${data.emailWarning ? `not sent (${data.emailWarning})` : "is not configured on the server"}. Copy your report: ${data.reportUrl}`,
+        );
+      } else {
+        setLeadStatus("Saved.");
+      }
+    } catch {
+      setLeadStatus("Network error. Try again or copy the share link above.");
+    } finally {
+      setLeadSubmitting(false);
+    }
   }, [reportId, leadEmail, leadCompany, leadRole, leadBand]);
 
   if (!hydrated) {
@@ -186,7 +225,7 @@ export function SpendScopeCalculator() {
       {step === "results" && result ? (
         <>
           <ResultsPanel result={result} reportId={reportId} />
-          <section className="rounded-2xl border border-slate-200 bg-white p-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-900">
             <h3 className="text-lg font-semibold">Save this report</h3>
             <p className="mt-1 text-sm text-slate-600">
               Email only after you&apos;ve seen results. We&apos;ll send a link to your shareable report.
@@ -224,14 +263,24 @@ export function SpendScopeCalculator() {
                 <option value="10k-plus">$10k+</option>
               </select>
             </div>
+            {reportSaveError ? (
+              <p className="mt-3 text-sm text-amber-800" role="alert">
+                {reportSaveError}
+              </p>
+            ) : null}
             <button
               type="button"
+              disabled={leadSubmitting}
               onClick={submitLead}
-              className="mt-4 rounded-full bg-slate-900 px-6 py-2.5 text-sm font-medium text-white"
+              className="mt-4 rounded-full bg-slate-900 px-6 py-2.5 text-sm font-medium text-white disabled:opacity-50"
             >
-              Email me this report
+              {leadSubmitting ? "Sending…" : "Email me this report"}
             </button>
-            {leadStatus ? <p className="mt-2 text-sm text-slate-700">{leadStatus}</p> : null}
+            {leadStatus ? (
+              <p className="mt-2 text-sm text-slate-800" role="status">
+                {leadStatus}
+              </p>
+            ) : null}
             {result.isAlreadyEfficient ? (
               <label className="mt-4 flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" className="rounded" />

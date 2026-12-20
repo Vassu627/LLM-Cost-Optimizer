@@ -25,7 +25,18 @@ export async function POST(request: Request) {
     result,
   };
 
-  await saveReport(report);
+  try {
+    await saveReport(report);
+  } catch (err) {
+    console.error("saveReport failed", err);
+    return NextResponse.json(
+      {
+        error:
+          "Failed to store report. On Vercel, configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY and run supabase/schema.sql.",
+      },
+      { status: 503 },
+    );
+  }
 
   return NextResponse.json({ id, result });
 }

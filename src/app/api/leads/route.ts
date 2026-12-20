@@ -34,22 +34,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Report not found" }, { status: 404 });
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ??
+    new URL(request.url).origin;
   const reportUrl = `${baseUrl}/report/${reportId}`;
 
-  if (process.env.RESEND_API_KEY) {
+  let emailSent = false;
+  let emailWarning: string | undefined;
+
+  if (!process.env.RESEND_API_KEY) {
+    emailWarning = "RESEND_API_KEY not set on server";
+  } else {
     const resend = new Resend(process.env.RESEND_API_KEY);
+    const fromRaw = process.env.RESEND_FROM ?? "onboarding@resend.dev";
+    const from = fromRaw.includes("<") ? fromRaw : `SpendScope <${fromRaw}>`;
     try {
-      await resend.emails.send({
-        from: process.env.RESEND_FROM ?? "SpendScope <onboarding@resend.dev>",
+      const { data, error } = await resend.emails.send({
+        from,
         to: email,
         subject: "Your LLM cost report — SpendScope",
         html: `<p>Thanks for using SpendScope.</p><p><a href="${reportUrl}">View your savings report</a></p><p>— Meterline SpendScope</p>`,
       });
+      if (error) {
+        console.error("email failed", error);
+        emailWarning = error.message;
+      } else if (data?.id) {
+        emailSent = true;
+      }
     } catch (e) {
       console.error("email failed", e);
+      emailWarning = e instanceof Error ? e.message : "Resend request failed";
     }
   }
 
-  return NextResponse.json({ ok: true, reportUrl });
+  return NextResponse.json({ ok: true, reportUrl, emailSent, emailWarning });
 }

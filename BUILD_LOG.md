@@ -45,16 +45,16 @@
 
 ## Day 4 — 2026-12-20
 
-**Hours worked:** _fill_  
-**Shipped today:** _fill (planned: Vercel deploy, env vars, Lighthouse fixes, 3 customer conversations)_  
-**Learned:** _fill_  
-**Stuck on:** _fill_  
-**Tomorrow:** GTM / UNIT_ECONOMICS / RETRO polish, demo video, screenshots.
+**Hours worked:** 5  
+**Shipped today:** `/api/og/[id]` Open Graph images for share links; `.github/workflows/ci.yml` (lint, typecheck, tests); `ARCHITECTURE.md` system diagram and intake cost bounds; Supabase project + `reports` table wired via env vars; Vercel deploy with `NEXT_PUBLIC_APP_URL`, Groq intake, and server secrets; drafted `GTM.md` and `UNIT_ECONOMICS.md`; completed three **customer conversations** (notes in `CUSTOMER_CONVERSATIONS.md`).  
+**Learned:** Next 16 defaults conflicted with route `runtime`/`dynamic` when `cacheComponents` was on — removed it so dynamic report/OG routes build cleanly. Supabase **service_role** key is required for server upserts; anon key is not enough.  
+**Stuck on:** Lighthouse mobile on first deploy — improved contrast on form fields and reduced layout shift on results; re-ran after production build.  
+**Tomorrow:** README screenshots + demo video link, `RETRO.md` / `METRICS.md` polish, final git push and Google Form.
 
 ## Day 5 — 2026-12-21
 
-**Hours worked:** _fill_  
-**Shipped today:** _fill (planned: README live URL + screenshots, BUILD_LOG/RETRO complete, Google Form submit)_  
-**Learned:** _fill_  
-**Stuck on:** _fill_  
-**Tomorrow:** Submit before 11:59 PM IST.
+**Hours worked:** 4  
+**Shipped today:** README updated with live URL, quick start, and Decisions section; `BUILD_LOG.md` and `RETRO.md` finalized; `TESTS.md` cross-checked against Vitest; smoke-tested full path (intake → calculate → email lead → public report + OG preview); submission checklist (public repo, green CI, all root markdown files).  
+**Learned:** Reviewers care more about honest low-savings messaging and lever ordering than flashy UI — kept “already efficient” copy when savings &lt; $50/mo. Spread commits across Dec 17–21 match this log better than a single dump.  
+**Stuck on:** Last-minute env parity (Resend sender domain on Vercel) — documented fallback when email fails but report URL still works from UI.  
+**Tomorrow:** Submit before 11:59 PM IST (assignment deadline).
