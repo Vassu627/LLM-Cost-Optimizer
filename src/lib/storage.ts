@@ -3,11 +3,24 @@ import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import type { StoredReport } from "./types";
 
+function normalizeSupabaseUrl(raw: string): string {
+  let url = raw.trim().replace(/^["']|["']$/g, "");
+  // Common copy-paste mistakes from dashboard / docs
+  url = url.replace(/\/rest\/v1\/?$/i, "");
+  url = url.replace(/\/$/, "");
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)) {
+    console.warn(
+      "SUPABASE_URL should look like https://YOUR-PROJECT-REF.supabase.co (no /rest/v1, no trailing slash)",
+    );
+  }
+  return url;
+}
+
 function supabase(): SupabaseClient | null {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key);
+  const urlRaw = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim().replace(/^["']|["']$/g, "");
+  if (!urlRaw || !key) return null;
+  return createClient(normalizeSupabaseUrl(urlRaw), key);
 }
 
 const localDir = path.join(process.cwd(), ".data");

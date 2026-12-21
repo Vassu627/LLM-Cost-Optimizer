@@ -39,7 +39,7 @@ export default async function PublicReportPage({ params }: Props) {
   const pub = publicReportView(report);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-12">
+    <main className="mx-auto max-w-4xl bg-white px-4 py-12 text-slate-900">
       <p className="text-sm font-medium text-blue-600">SpendScope · shared report</p>
       <h1 className="mt-2 text-2xl font-bold text-slate-900">LLM cost optimization snapshot</h1>
       <ResultsPanel result={pub.result} reportId={id} />

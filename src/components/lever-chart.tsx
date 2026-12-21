@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { LeverBreakdown } from "@/lib/types";
 import { formatUsd } from "@/lib/utils";
 import {
@@ -21,10 +22,24 @@ const LABELS: Record<keyof LeverBreakdown, string> = {
 };
 
 export function LeverChart({ levers }: { levers: LeverBreakdown }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   const data = (Object.keys(LABELS) as (keyof LeverBreakdown)[]).map((key) => ({
     name: LABELS[key],
     savings: Math.round(levers[key]),
   }));
+
+  if (!mounted) {
+    return (
+      <div
+        className="flex h-64 w-full items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-500"
+        aria-label="Savings by optimization lever"
+      >
+        Loading chart…
+      </div>
+    );
+  }
 
   return (
     <div className="h-64 w-full" aria-label="Savings by optimization lever">

@@ -11,10 +11,8 @@ export function ResultsPanel({
   result: ReportResult;
   reportId: string | null;
 }) {
-  const baseUrl =
-    typeof window !== "undefined"
-      ? window.location.origin
-      : process.env.NEXT_PUBLIC_APP_URL ?? "";
+  /** Must match server render — do not use window.location (hydration mismatch). */
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
 
   return (
     <section className="space-y-8" aria-labelledby="results-heading">
