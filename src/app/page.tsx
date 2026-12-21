@@ -2,7 +2,7 @@ import { SpendScopeCalculator } from "@/components/spendscope-calculator";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-50 to-white px-4 py-10 sm:py-16">
+    <main className="min-h-screen bg-gradient-to-b from-slate-50 to-white px-4 py-10 text-slate-900 sm:py-16">
       <SpendScopeCalculator />
 
       <footer className="mx-auto mt-20 max-w-4xl border-t border-slate-200 pt-8 text-sm text-slate-500">

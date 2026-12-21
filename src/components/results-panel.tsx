@@ -15,7 +15,7 @@ export function ResultsPanel({
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
 
   return (
-    <section className="space-y-8" aria-labelledby="results-heading">
+    <section className="space-y-8 text-slate-900" aria-labelledby="results-heading">
       <div
         className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-3"
       >
@@ -72,7 +72,7 @@ export function ResultsPanel({
         {result.lines.map((line) => (
           <div
             key={line.lineId}
-            className="rounded-xl border border-slate-200 p-5"
+            className="rounded-xl border border-slate-200 bg-white p-5 text-slate-900"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="font-medium text-slate-900">{line.label}</h4>
@@ -85,9 +85,9 @@ export function ResultsPanel({
               {formatUsd(line.optimisedMonthlyCost)}). {line.reason}
             </p>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[480px] text-left text-sm">
+              <table className="w-full min-w-[480px] text-left text-sm text-slate-900">
                 <thead>
-                  <tr className="border-b text-slate-500">
+                  <tr className="border-b border-slate-200 text-slate-700">
                     <th className="py-2 pr-4 font-medium">Top models</th>
                     <th className="py-2 pr-4 font-medium">Est. /mo</th>
                     <th className="py-2 font-medium">Trade-off</th>
@@ -95,13 +95,15 @@ export function ResultsPanel({
                 </thead>
                 <tbody>
                   {line.topOptions.map((opt) => (
-                    <tr key={opt.modelId} className="border-b border-slate-100">
-                      <td className="py-2 pr-4">
+                    <tr key={opt.modelId} className="border-b border-slate-100 text-slate-900">
+                      <td className="py-2 pr-4 font-medium text-slate-900">
                         {opt.displayName}
-                        <span className="ml-2 text-xs text-slate-500">{opt.qualityTier}</span>
+                        <span className="ml-2 text-xs font-normal text-slate-600">{opt.qualityTier}</span>
                       </td>
-                      <td className="py-2 pr-4">{formatUsd(opt.monthlyCost)}</td>
-                      <td className="py-2 text-slate-600">{opt.tradeoff}</td>
+                      <td className="py-2 pr-4 font-medium text-slate-900">
+                        {formatUsd(opt.monthlyCost)}
+                      </td>
+                      <td className="py-2 text-slate-700">{opt.tradeoff}</td>
                     </tr>
                   ))}
                 </tbody>

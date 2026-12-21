@@ -3,6 +3,31 @@ import { attachLeadToReport, getReport } from "@/lib/storage";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 
+const FALLBACK_FROM = "onboarding@resend.dev";
+
+/** Resend rejects quoted or malformed RESEND_FROM (common when pasting from .env). */
+export function formatResendFrom(raw: string | undefined): string {
+  let s = (raw ?? FALLBACK_FROM).trim();
+  if (/^RESEND_FROM\s*=/.test(s)) {
+    s = s.replace(/^RESEND_FROM\s*=\s*/, "").trim();
+  }
+  s = s.replace(/^["']|["']$/g, "").replace(/[“”‘’]/g, "'");
+  const emailMatch = s.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  if (!emailMatch) {
+    return FALLBACK_FROM;
+  }
+  const email = emailMatch[0];
+  const name = s
+    .replace(email, "")
+    .replace(/[<>]/g, "")
+    .trim()
+    .replace(/\s+/g, " ");
+  if (name.length > 0 && name.length <= 64 && !name.includes("@")) {
+    return `${name} <${email}>`;
+  }
+  return email;
+}
+
 export async function POST(request: Request) {
   const ip = clientIp(request);
   const limited = rateLimit(ip);
@@ -46,8 +71,7 @@ export async function POST(request: Request) {
     emailWarning = "RESEND_API_KEY not set on server";
   } else {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    const fromRaw = process.env.RESEND_FROM ?? "onboarding@resend.dev";
-    const from = fromRaw.includes("<") ? fromRaw : `SpendScope <${fromRaw}>`;
+    const from = formatResendFrom(process.env.RESEND_FROM);
     try {
       const { data, error } = await resend.emails.send({
         from,
@@ -57,7 +81,11 @@ export async function POST(request: Request) {
       });
       if (error) {
         console.error("email failed", error);
-        emailWarning = error.message;
+        const msg = error.message ?? "Resend error";
+        emailWarning =
+          msg.includes("Invalid `from`") || msg.includes("from` field")
+            ? `${msg} — set Vercel RESEND_FROM to onboarding@resend.dev (no quotes), redeploy`
+            : msg;
       } else if (data?.id) {
         emailSent = true;
       }
