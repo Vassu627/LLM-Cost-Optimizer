@@ -1,5 +1,5 @@
 import { clientIp, rateLimit } from "@/lib/rate-limit";
-import { attachLeadToReport, getReport } from "@/lib/storage";
+import { attachLeadToReport } from "@/lib/storage";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 

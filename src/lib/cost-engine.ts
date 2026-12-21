@@ -156,7 +156,7 @@ export function analyzeLine(line: WorkloadLine): LineResult {
   }
 
   const cacheResult = applyCachingCost(afterDowngradeModel, line, postRoutingCost);
-  let postCacheCost = cacheResult.cost;
+  const postCacheCost = cacheResult.cost;
   const cachingSavings = cacheResult.savings;
 
   const batchResult = applyBatchCost(afterDowngradeModel, line, postCacheCost);

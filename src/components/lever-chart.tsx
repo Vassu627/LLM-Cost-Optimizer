@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import type { LeverBreakdown } from "@/lib/types";
 import { formatUsd } from "@/lib/utils";
 import {
@@ -21,9 +21,12 @@ const LABELS: Record<keyof LeverBreakdown, string> = {
   committed: "Committed use (20%)",
 };
 
+function subscribeNoop() {
+  return () => {};
+}
+
 export function LeverChart({ levers }: { levers: LeverBreakdown }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
   const data = (Object.keys(LABELS) as (keyof LeverBreakdown)[]).map((key) => ({
     name: LABELS[key],

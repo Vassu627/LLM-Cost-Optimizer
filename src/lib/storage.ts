@@ -96,7 +96,9 @@ export async function attachLeadToReport(
   return updated;
 }
 
-export function publicReportView(report: StoredReport) {
-  const { email: _e, company: _c, role: _r, spendBand: _s, ...rest } = report;
-  return rest;
+export function publicReportView(
+  report: StoredReport,
+): Pick<StoredReport, "id" | "createdAt" | "workloads" | "result"> {
+  const { id, createdAt, workloads, result } = report;
+  return { id, createdAt, workloads, result };
 }

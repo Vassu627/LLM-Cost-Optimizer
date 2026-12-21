@@ -27,18 +27,20 @@ export function useWorkloadDraft() {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as WorkloadLine[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setLines(parsed);
+    queueMicrotask(() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as WorkloadLine[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setLines(parsed);
+          }
         }
+      } catch {
+        /* ignore corrupt draft */
       }
-    } catch {
-      /* ignore corrupt draft */
-    }
-    setHydrated(true);
+      setHydrated(true);
+    });
   }, []);
 
   useEffect(() => {
