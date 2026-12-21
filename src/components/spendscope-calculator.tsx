@@ -70,7 +70,7 @@ export function SpendScopeCalculator() {
       } else {
         setReportId(null);
         setReportSaveError(
-          data.error ??
+          [data.error, data.detail].filter(Boolean).join(" — ") ||
             "Could not save report on server. Set Supabase env vars on Vercel and try again.",
         );
       }

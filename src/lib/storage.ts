@@ -39,7 +39,9 @@ export async function saveReport(report: StoredReport): Promise<void> {
       payload: report,
       email: report.email ?? null,
     });
-    if (error) throw error;
+    if (error) {
+      throw new Error(`Supabase reports upsert failed: ${error.message}`);
+    }
     return;
   }
   await saveLocal(report);

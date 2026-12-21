@@ -28,11 +28,13 @@ export async function POST(request: Request) {
   try {
     await saveReport(report);
   } catch (err) {
+    const detail = err instanceof Error ? err.message : "unknown error";
     console.error("saveReport failed", err);
     return NextResponse.json(
       {
         error:
-          "Failed to store report. On Vercel, configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY and run supabase/schema.sql.",
+          "Failed to store report. Set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY on Vercel, run supabase/schema.sql, redeploy, then Calculate again.",
+        detail,
       },
       { status: 503 },
     );
