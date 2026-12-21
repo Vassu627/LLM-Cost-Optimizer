@@ -116,7 +116,9 @@ export function SpendScopeCalculator() {
         setLeadStatus("Saved — check your inbox for the report link.");
       } else if (data.reportUrl) {
         setLeadStatus(
-          `Saved. Email ${data.emailWarning ? `not sent (${data.emailWarning})` : "is not configured on the server"}. Copy your report: ${data.reportUrl}`,
+          data.emailWarning
+            ? `Lead saved. Email not sent — ${data.emailWarning} Your share link: ${data.reportUrl}`
+            : `Lead saved. Email is not configured on the server. Share link: ${data.reportUrl}`,
         );
       } else {
         setLeadStatus("Saved.");
@@ -228,7 +230,9 @@ export function SpendScopeCalculator() {
           <section className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-900">
             <h3 className="text-lg font-semibold">Save this report</h3>
             <p className="mt-1 text-sm text-slate-600">
-              Email only after you&apos;ve seen results. We&apos;ll send a link to your shareable report.
+              Email only after you&apos;ve seen results. We&apos;ll send a link to your shareable report. On
+              Resend&apos;s free test sender, delivery is limited to the email on your Resend account unless
+              you verify a domain.
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <input

@@ -28,6 +28,20 @@ export function formatResendFrom(raw: string | undefined): string {
   return email;
 }
 
+/** Short, actionable copy for Resend API errors shown in the UI. */
+export function formatResendErrorMessage(msg: string): string {
+  if (msg.includes("testing emails to your own email")) {
+    const allowed = msg.match(/\(([^)]+@[^)]+)\)/)?.[1];
+    return allowed
+      ? `Resend test mode only sends to ${allowed}. Use that address, or verify a domain at resend.com/domains.`
+      : "Resend test mode only sends to your Resend account email. Verify a domain to email other recipients.";
+  }
+  if (msg.includes("Invalid `from`") || msg.includes("from` field")) {
+    return `${msg} — set Vercel RESEND_FROM to onboarding@resend.dev (no quotes), then redeploy.`;
+  }
+  return msg;
+}
+
 export async function POST(request: Request) {
   const ip = clientIp(request);
   const limited = rateLimit(ip);
@@ -81,11 +95,7 @@ export async function POST(request: Request) {
       });
       if (error) {
         console.error("email failed", error);
-        const msg = error.message ?? "Resend error";
-        emailWarning =
-          msg.includes("Invalid `from`") || msg.includes("from` field")
-            ? `${msg} — set Vercel RESEND_FROM to onboarding@resend.dev (no quotes), redeploy`
-            : msg;
+        emailWarning = formatResendErrorMessage(error.message ?? "Resend error");
       } else if (data?.id) {
         emailSent = true;
       }
