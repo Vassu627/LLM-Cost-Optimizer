@@ -6,8 +6,7 @@ SpendScope is a free web calculator for engineers and founders who pay for LLM A
 
 ## Screenshots
 
-
-**Demo video:** 
+**Demo video:**
 
 ## Quick start
 
@@ -19,12 +18,12 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Local app |
-| `npm run build` / `npm start` | Production |
-| `npm test` | Vitest (cost engine + intake schema) |
-| `npm run lint` / `npm run typecheck` | CI checks |
+| Command                              | Purpose                              |
+| ------------------------------------ | ------------------------------------ |
+| `npm run dev`                        | Local app                            |
+| `npm run build` / `npm start`        | Production                           |
+| `npm test`                           | Vitest (cost engine + intake schema) |
+| `npm run lint` / `npm run typecheck` | CI checks                            |
 
 ### Environment variables
 
@@ -36,9 +35,7 @@ See `.env.example`. Minimum for full MVP:
 - `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — report storage (falls back to `.data/` locally)
 - `RESEND_API_KEY` — transactional email when saving a report
 
-### Deploy
-
-Push to GitHub, import on [Vercel](https://vercel.com), set env vars, run `supabase/schema.sql` on your project.
+### Deploy.
 
 ## Decisions
 

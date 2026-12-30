@@ -24,25 +24,43 @@ const LEVER_ORDER = [
   "committed",
 ] as const;
 
+export function monthlyInputCost(
+  model: ModelPricing,
+  line: WorkloadLine,
+  trafficShare = 1,
+): number {
+  return (
+    (line.requestsPerMonth *
+      line.avgInputTokens *
+      model.inputPerMillion *
+      trafficShare) /
+    1_000_000
+  );
+}
+
+export function monthlyOutputCost(
+  model: ModelPricing,
+  line: WorkloadLine,
+  trafficShare = 1,
+): number {
+  return (
+    (line.requestsPerMonth *
+      line.avgOutputTokens *
+      model.outputPerMillion *
+      trafficShare) /
+    1_000_000
+  );
+}
+
 export function monthlyListCost(
   model: ModelPricing,
   line: WorkloadLine,
   inputMult = 1,
   outputMult = 1,
 ): number {
-  const inputCost =
-    (line.requestsPerMonth *
-      line.avgInputTokens *
-      model.inputPerMillion *
-      inputMult) /
-    1_000_000;
-  const outputCost =
-    (line.requestsPerMonth *
-      line.avgOutputTokens *
-      model.outputPerMillion *
-      outputMult) /
-    1_000_000;
-  return inputCost + outputCost;
+  return (
+    monthlyInputCost(model, line, inputMult) + monthlyOutputCost(model, line, outputMult)
+  );
 }
 
 function cheapestModelForLine(
@@ -65,30 +83,30 @@ function smallModelForProvider(provider: ModelPricing["provider"]): ModelPricing
   return small;
 }
 
-function applyCachingCost(
+/** Apply prompt-cache savings on the input portion of `baseMonthly` (after routing when applicable). */
+export function applyCachingCost(
   model: ModelPricing,
   line: WorkloadLine,
   baseMonthly: number,
+  inputCostAtBase: number,
 ): { cost: number; savings: number } {
-  if (!model.supportsCaching || line.repeatedPrefixShare <= 0) {
+  if (!model.supportsCaching || line.repeatedPrefixShare <= 0 || inputCostAtBase <= 0) {
     return { cost: baseMonthly, savings: 0 };
   }
   const prefixShare = Math.min(1, Math.max(0, line.repeatedPrefixShare));
-  const prefixInputTokens = line.avgInputTokens * prefixShare;
-  const freshInputTokens = line.avgInputTokens - prefixInputTokens;
+  const listRate = model.inputPerMillion;
+  const cacheRate = model.cacheReadPerMillion ?? listRate;
+  if (listRate <= 0) {
+    return { cost: baseMonthly, savings: 0 };
+  }
 
-  const fullInputCost =
-    (line.requestsPerMonth * line.avgInputTokens * model.inputPerMillion) /
-    1_000_000;
-  const cachedInputCost =
-    line.requestsPerMonth *
-    (prefixInputTokens * (model.cacheReadPerMillion ?? model.inputPerMillion) +
-      freshInputTokens * model.inputPerMillion) /
-    1_000_000;
-
-  const outputCost = baseMonthly - fullInputCost;
-  const withCache = cachedInputCost + Math.max(0, outputCost);
-  return { cost: withCache, savings: baseMonthly - withCache };
+  const outputCost = baseMonthly - inputCostAtBase;
+  const prefixInputSpend = inputCostAtBase * prefixShare;
+  const freshInputSpend = inputCostAtBase * (1 - prefixShare);
+  const cachedPrefixSpend = prefixInputSpend * (cacheRate / listRate);
+  const withCache = cachedPrefixSpend + freshInputSpend + Math.max(0, outputCost);
+  const savings = Math.max(0, baseMonthly - withCache);
+  return { cost: baseMonthly - savings, savings };
 }
 
 export function applyBatchCost(
@@ -145,6 +163,7 @@ export function analyzeLine(line: WorkloadLine): LineResult {
   const downgradeSavings = Math.max(0, currentMonthlyCost - afterDowngradeCost);
 
   let postRoutingCost = afterDowngradeCost;
+  let postRoutingInputCost = monthlyInputCost(afterDowngradeModel, line);
   let routingSavings = 0;
   const easyShare = routingEasyShare(line.taskType);
   if (easyShare > 0 && afterDowngradeModel.tier !== "small") {
@@ -152,10 +171,18 @@ export function analyzeLine(line: WorkloadLine): LineResult {
     const heavyCost = monthlyListCost(afterDowngradeModel, line) * (1 - easyShare);
     const easyCost = monthlyListCost(routerSmall, line) * easyShare;
     postRoutingCost = heavyCost + easyCost;
+    postRoutingInputCost =
+      monthlyInputCost(afterDowngradeModel, line, 1 - easyShare) +
+      monthlyInputCost(routerSmall, line, easyShare);
     routingSavings = Math.max(0, afterDowngradeCost - postRoutingCost);
   }
 
-  const cacheResult = applyCachingCost(afterDowngradeModel, line, postRoutingCost);
+  const cacheResult = applyCachingCost(
+    afterDowngradeModel,
+    line,
+    postRoutingCost,
+    postRoutingInputCost,
+  );
   const postCacheCost = cacheResult.cost;
   const cachingSavings = cacheResult.savings;
 

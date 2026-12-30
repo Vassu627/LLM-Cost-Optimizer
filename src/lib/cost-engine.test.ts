@@ -3,6 +3,8 @@ import {
   analyzeLine,
   analyzeWorkload,
   applyBatchCost,
+  applyCachingCost,
+  monthlyInputCost,
   monthlyListCost,
   sumLeverDeltas,
 } from "./cost-engine";
@@ -64,6 +66,50 @@ describe("cost engine", () => {
       result.monthlySavings,
       2,
     );
+  });
+
+  it("never reports negative caching savings when routing reduces cost first", () => {
+    const line: WorkloadLine = {
+      id: "classify",
+      provider: "openai",
+      modelId: "gpt-4.1",
+      requestsPerMonth: 100_000,
+      avgInputTokens: 10_000,
+      avgOutputTokens: 100,
+      taskType: "classification",
+      qualityRequirement: "frontier",
+      repeatedPrefixShare: 0.05,
+      batchableShare: 0,
+    };
+    const result = analyzeLine(line);
+    expect(result.levers.routing).toBeGreaterThan(0);
+    expect(result.levers.caching).toBeGreaterThanOrEqual(0);
+  });
+
+  it("applyCachingCost uses routed input cost so cache never increases spend", () => {
+    const line: WorkloadLine = {
+      id: "x",
+      provider: "openai",
+      modelId: "gpt-4.1",
+      requestsPerMonth: 100_000,
+      avgInputTokens: 10_000,
+      avgOutputTokens: 100,
+      taskType: "classification",
+      qualityRequirement: "frontier",
+      repeatedPrefixShare: 0.05,
+      batchableShare: 0,
+    };
+    const model = getModel("gpt-4.1")!;
+    const small = getModel("gpt-4.1-nano")!;
+    const easyShare = 0.65;
+    const routedCost =
+      monthlyListCost(model, line) * (1 - easyShare) +
+      monthlyListCost(small, line) * easyShare;
+    const routedInput =
+      monthlyInputCost(model, line, 1 - easyShare) +
+      monthlyInputCost(small, line, easyShare);
+    const { savings } = applyCachingCost(model, line, routedCost, routedInput);
+    expect(savings).toBeGreaterThanOrEqual(0);
   });
 
   it("aggregates multiple workload lines", () => {
